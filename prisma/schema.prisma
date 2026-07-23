@@ -1,0 +1,54 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Spin {
+  id              String        @id @default(cuid())
+  guildId         String
+  channelId       String
+  messageId       String?       @unique
+  title           String
+  reward          String
+  status          String        @default("WAITING")
+  currentWinnerId String?
+  createdBy       String
+  createdAt       DateTime      @default(now())
+  endsAt          DateTime
+  endedAt         DateTime?
+  participants    Participant[]
+  draws           Draw[]
+
+  @@index([guildId, channelId, status])
+  @@index([channelId, createdAt])
+}
+
+model Participant {
+  id       String   @id @default(cuid())
+  spinId   String
+  userId   String
+  joinedAt DateTime @default(now())
+  spin     Spin     @relation(fields: [spinId], references: [id], onDelete: Cascade)
+
+  @@unique([spinId, userId])
+  @@index([spinId, joinedAt])
+}
+
+model Draw {
+  id                String      @id @default(cuid())
+  spinId            String
+  winnerId          String
+  drawNumber        Int
+  drawnAt           DateTime    @default(now())
+  triggeredBy       String
+  triggeredByUserId String?
+  candidateSnapshot String
+  spin              Spin        @relation(fields: [spinId], references: [id], onDelete: Cascade)
+
+  @@unique([spinId, drawNumber])
+  @@index([spinId, drawnAt])
+}
